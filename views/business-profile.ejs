@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Business Profile | Invoice Generator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-800">
+
+  <div class="flex min-h-screen">
+    <%- include("partials/sidebar", { activePage: "business-profile" }) %>
+    <main class="min-w-0 flex-1">
+  <div class="mx-auto max-w-5xl px-5 py-8">
+
+    <div class="mb-8">
+      <a href="/dashboard" class="text-sm font-medium text-blue-600 hover:text-blue-700">
+        ← Back to Dashboard
+      </a>
+
+      <h1 class="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+        Business Profile
+      </h1>
+
+      <p class="mt-2 text-sm text-slate-500">
+        Manage your business information displayed on invoices.
+      </p>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+      <div class="border-b border-slate-200 px-6 py-5 sm:px-8">
+        <h2 class="font-semibold text-slate-900">
+          Business Information
+        </h2>
+        <p class="mt-1 text-sm text-slate-500">
+          Enter your official business details.
+        </p>
+      </div>
+
+      <form action="/business-profile" method="POST" class="space-y-6 p-6 sm:p-8">
+
+        <div>
+          <label for="businessName" class="mb-2 block text-sm font-medium text-slate-700">
+            Business Name <span class="text-red-500">*</span>
+          </label>
+
+          <input
+            type="text"
+            id="businessName"
+            name="businessName"
+            value="<%= profile?.businessName || '' %>"
+            placeholder="Enter your business name"
+            maxlength="100"
+            required
+            class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2">
+
+          <div>
+            <label for="email" class="mb-2 block text-sm font-medium text-slate-700">
+              Business Email
+            </label>
+
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value="<%= profile?.email || '' %>"
+              placeholder="business@example.com"
+              class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+          <div>
+            <label for="phone" class="mb-2 block text-sm font-medium text-slate-700">
+              Phone Number
+            </label>
+
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              value="<%= profile?.phone || '' %>"
+              placeholder="Enter phone number"
+              class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+        </div>
+
+        <div>
+          <label for="address" class="mb-2 block text-sm font-medium text-slate-700">
+            Business Address
+          </label>
+
+          <textarea
+            id="address"
+            name="address"
+            rows="3"
+            placeholder="Enter your complete business address"
+            class="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          ><%= profile?.address || '' %></textarea>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2">
+
+          <div>
+            <label for="country" class="mb-2 block text-sm font-medium text-slate-700">
+              Country
+            </label>
+
+            <input
+              type="text"
+              id="country"
+              name="country"
+              value="<%= profile?.country || '' %>"
+              placeholder="e.g. India"
+              class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+          <div>
+            <label for="taxId" class="mb-2 block text-sm font-medium text-slate-700">
+              Tax ID / GSTIN
+            </label>
+
+            <input
+              type="text"
+              id="taxId"
+              name="taxId"
+              value="<%= profile?.taxId || '' %>"
+              placeholder="Enter Tax ID or GSTIN"
+              class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6">
+
+          <p class="text-xs text-slate-500">
+            Your business information is private to your account.
+          </p>
+
+          <button
+            type="submit"
+            class="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          >
+            Save Business Profile
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+    </main>
+  </div>
+
+</body>
+</html>

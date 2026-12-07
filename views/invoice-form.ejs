@@ -1,0 +1,643 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Create Invoice — Invoice Generator</title>
+
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+
+  <body class="min-h-screen bg-slate-50 text-slate-900">
+    <div class="flex min-h-screen">
+
+      <%- include("partials/sidebar", { activePage: "invoices" }) %>
+      <% if (false) { %>
+      <!-- Legacy sidebar retained only as non-rendering source during migration. -->
+      <aside class="hidden w-60 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
+        <div class="flex h-20 items-center border-b border-slate-200 px-6">
+          <a href="/dashboard" class="flex items-center gap-3">
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
+              IG
+            </div>
+            <span class="text-sm font-bold text-slate-900">
+              Invoice Generator
+            </span>
+          </a>
+        </div>
+
+        <nav class="flex-1 px-3 py-6">
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Workspace
+          </p>
+
+          <div class="mt-3 space-y-1">
+            <a href="/dashboard" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+              Dashboard
+            </a>
+
+            <a href="/invoices/new" class="block rounded-lg bg-blue-50 px-3 py-2.5 text-sm font-medium text-blue-700">
+              Invoices
+            </a>
+
+            <a href="/clients" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+              Clients
+            </a>
+          </div>
+
+          <p class="mt-8 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Account
+          </p>
+        </nav>
+
+        <div class="border-t border-slate-200 p-4">
+          <div class="mb-3">
+            <p class="truncate text-sm font-semibold text-slate-900">
+              <%= currentUser.name %>
+            </p>
+            <p class="truncate text-xs text-slate-500">
+              <%= currentUser.email %>
+            </p>
+          </div>
+
+          <form action="/logout" method="POST">
+            <button type="submit" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+              Logout
+            </button>
+          </form>
+        </div>
+      </aside>
+      <% } %>
+
+      <!-- Main -->
+      <main class="min-w-0 flex-1">
+
+        <header class="border-b border-slate-200 bg-white">
+          <div class="flex min-h-20 items-center px-6 lg:px-8">
+            <div>
+              <a href="/dashboard" class="text-sm font-medium text-blue-600 hover:text-blue-700">
+                ← Back to dashboard
+              </a>
+
+              <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                Create invoice
+              </h1>
+
+              <p class="mt-1 text-sm text-slate-500">
+                Fill in the details to prepare a new invoice.
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <div class="mx-auto max-w-5xl px-6 py-8 lg:px-8">
+
+          <form action="/invoices" method="POST" id="invoiceForm">
+
+            <!-- Invoice Details -->
+            <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+              <div class="border-b border-slate-200 px-6 py-5">
+                <h2 class="text-base font-semibold text-slate-900">
+                  Invoice details
+                </h2>
+                <p class="mt-1 text-sm text-slate-500">
+                  Select your client and invoice dates.
+                </p>
+              </div>
+
+              <div class="grid gap-5 p-6 sm:grid-cols-2">
+
+                <div class="sm:col-span-2">
+                  <label for="client" class="mb-2 block text-sm font-medium text-slate-700">
+                    Select client
+                  </label>
+
+                  <select
+                    id="client"
+                    name="client"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  >
+                    <option value="">Choose a client</option>
+
+                    <% clients.forEach((client) => { %>
+                      <option
+                        value="<%= client._id %>"
+                        data-currency="<%= client.currency %>"
+                      >
+                        <%= client.name %> — <%= client.currency %>
+                      </option>
+                    <% }); %>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="invoiceNumber" class="mb-2 block text-sm font-medium text-slate-700">
+                    Invoice number
+                  </label>
+
+                  <input
+                    id="invoiceNumber"
+                    name="invoiceNumber"
+                    type="text"
+                    value="<%= invoiceNumber %>"
+                    readonly
+                    class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label for="currency" class="mb-2 block text-sm font-medium text-slate-700">
+                    Currency
+                  </label>
+
+                  <select
+                    id="currency"
+                    name="currency"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  >
+                    <option value="INR">INR — Indian Rupee</option>
+                    <option value="USD">USD — US Dollar</option>
+                    <option value="EUR">EUR — Euro</option>
+                    <option value="GBP">GBP — British Pound</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="issueDate" class="mb-2 block text-sm font-medium text-slate-700">
+                    Issue date
+                  </label>
+
+                  <input
+                    id="issueDate"
+                    name="issueDate"
+                    type="date"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+
+                <div>
+                  <label for="dueDate" class="mb-2 block text-sm font-medium text-slate-700">
+                    Due date
+                  </label>
+
+                  <input
+                    id="dueDate"
+                    name="dueDate"
+                    type="date"
+                    required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+
+              </div>
+            </section>
+
+            <!-- Items -->
+            <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+              <div class="flex flex-col gap-3 border-b border-slate-200 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 class="text-base font-semibold text-slate-900">
+                    Invoice items
+                  </h2>
+                  <p class="mt-1 text-sm text-slate-500">
+                    Add the products or services you're billing for.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  id="addItem"
+                  class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+                >
+                  + Add item
+                </button>
+              </div>
+
+              <div class="p-6">
+
+                <div class="hidden grid-cols-12 gap-3 px-1 pb-3 text-xs font-semibold uppercase tracking-wide text-slate-400 sm:grid">
+                  <div class="col-span-5">Description</div>
+                  <div class="col-span-2">Quantity</div>
+                  <div class="col-span-2">Unit price</div>
+                  <div class="col-span-2 text-right">Amount</div>
+                  <div class="col-span-1"></div>
+                </div>
+
+                <div id="itemsContainer" class="space-y-4">
+
+                  <div class="invoice-item grid gap-3 border-b border-slate-100 pb-4 sm:grid-cols-12 sm:items-end">
+
+                    <div class="sm:col-span-5">
+                      <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">
+                        Description
+                      </label>
+                      <input
+                        name="items[0][description]"
+                        type="text"
+                        placeholder="e.g. Website design"
+                        required
+                        class="item-description w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">
+                        Quantity
+                      </label>
+                      <input
+                        name="items[0][quantity]"
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value="1"
+                        required
+                        class="item-quantity w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">
+                        Unit price
+                      </label>
+                      <input
+                        name="items[0][unitPrice]"
+                        type="number"
+                        min="0"
+                        step="any"
+                        placeholder="0.00"
+                        required
+                        class="item-price w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                      <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">
+                        Amount
+                      </label>
+                      <div class="item-amount rounded-lg bg-slate-50 px-3 py-2.5 text-right text-sm font-semibold text-slate-700">
+                        0.00
+                      </div>
+                    </div>
+
+                    <div class="flex justify-end sm:col-span-1">
+                      <button
+                        type="button"
+                        class="remove-item rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50"
+                        disabled
+                        aria-label="Remove item"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                  </div>
+
+                </div>
+              </div>
+            </section>
+
+            <!-- Discount and Tax -->
+            <section class="mt-6 grid gap-6 lg:grid-cols-2">
+
+              <div class="rounded-xl border border-slate-200 bg-white p-6">
+                <h2 class="text-base font-semibold text-slate-900">
+                  Additional details
+                </h2>
+
+                <div class="mt-5 space-y-5">
+
+                  <div>
+                    <label for="notes" class="mb-2 block text-sm font-medium text-slate-700">
+                      Notes
+                    </label>
+                    <textarea
+                      id="notes"
+                      name="notes"
+                      rows="3"
+                      placeholder="Add a message for your client..."
+                      class="w-full resize-none rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    ></textarea>
+                  </div>
+
+                  <div>
+                    <label for="paymentTerms" class="mb-2 block text-sm font-medium text-slate-700">
+                      Payment terms
+                    </label>
+                    <input
+                      id="paymentTerms"
+                      name="paymentTerms"
+                      type="text"
+                      placeholder="e.g. Payment due within 30 days"
+                      class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-white p-6">
+                <h2 class="text-base font-semibold text-slate-900">
+                  Discount and tax
+                </h2>
+
+                <div class="mt-5 space-y-5">
+
+                  <div>
+                    <label for="discountType" class="mb-2 block text-sm font-medium text-slate-700">
+                      Discount type
+                    </label>
+                    <select
+                      id="discountType"
+                      name="discountType"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    >
+                      <option value="percentage">Percentage (%)</option>
+                      <option value="fixed">Fixed amount</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="discountValue" class="mb-2 block text-sm font-medium text-slate-700">
+                      Discount value
+                    </label>
+                    <input
+                      id="discountValue"
+                      name="discountValue"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value="0"
+                      class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="taxRate" class="mb-2 block text-sm font-medium text-slate-700">
+                      Tax rate (%)
+                    </label>
+                    <input
+                      id="taxRate"
+                      name="taxRate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      value="0"
+                      class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+
+                </div>
+              </div>
+            </section>
+
+            <!-- Summary -->
+            <section class="mt-6 rounded-xl border border-slate-200 bg-white p-6">
+
+              <div class="ml-auto max-w-sm space-y-3">
+
+                <div class="flex justify-between text-sm text-slate-500">
+                  <span>Subtotal</span>
+                  <span id="subtotalDisplay">0.00</span>
+                </div>
+
+                <div class="flex justify-between text-sm text-slate-500">
+                  <span>Discount</span>
+                  <span id="discountDisplay">0.00</span>
+                </div>
+
+                <div class="flex justify-between text-sm text-slate-500">
+                  <span>Tax</span>
+                  <span id="taxDisplay">0.00</span>
+                </div>
+
+                <div class="border-t border-slate-200 pt-4">
+                  <div class="flex items-center justify-between">
+                    <span class="text-base font-semibold text-slate-900">
+                      Grand total
+                    </span>
+                    <span id="totalDisplay" class="text-xl font-bold text-slate-900">
+                      0.00
+                    </span>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            <!-- Actions -->
+            <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+
+              <a
+                href="/dashboard"
+                class="rounded-lg border border-slate-300 px-5 py-3 text-center text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Cancel
+              </a>
+
+              <button
+                type="submit"
+                class="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+              >
+                Save Invoice
+              </button>
+
+            </div>
+
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const clientSelect = document.getElementById("client");
+      const currencySelect = document.getElementById("currency");
+      const itemsContainer = document.getElementById("itemsContainer");
+      const addItemButton = document.getElementById("addItem");
+
+      const discountType = document.getElementById("discountType");
+      const discountValue = document.getElementById("discountValue");
+      const taxRate = document.getElementById("taxRate");
+
+      let itemIndex = 1;
+
+      // Set default dates
+      const today = new Date();
+      const due = new Date(today);
+      due.setDate(due.getDate() + 30);
+
+      const formatDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+      };
+
+      document.getElementById("issueDate").value = formatDate(today);
+      document.getElementById("dueDate").value = formatDate(due);
+
+      // Set currency from selected client
+      clientSelect.addEventListener("change", () => {
+        const selectedOption = clientSelect.selectedOptions[0];
+        const currency = selectedOption.dataset.currency;
+
+        if (currency) {
+          currencySelect.value = currency;
+        }
+      });
+
+      // Format money for display
+      const formatMoney = (amount) => {
+        return Number(amount).toFixed(2);
+      };
+
+      // Calculate invoice preview
+      const calculatePreview = () => {
+        let subtotal = 0;
+
+        document.querySelectorAll(".invoice-item").forEach((row) => {
+          const quantity = Number(row.querySelector(".item-quantity").value) || 0;
+          const price = Number(row.querySelector(".item-price").value) || 0;
+
+          const amount = Math.round((quantity * price + Number.EPSILON) * 100) / 100;
+
+          row.querySelector(".item-amount").textContent = formatMoney(amount);
+
+          subtotal += amount;
+        });
+
+        subtotal = Math.round((subtotal + Number.EPSILON) * 100) / 100;
+
+        const value = Math.max(0, Number(discountValue.value) || 0);
+        const rate = Math.min(100, Math.max(0, Number(taxRate.value) || 0));
+
+        let discount = discountType.value === "percentage"
+          ? subtotal * value / 100
+          : Math.min(value, subtotal);
+
+        discount = Math.round((discount + Number.EPSILON) * 100) / 100;
+
+        const taxableAmount = subtotal - discount;
+        const tax = Math.round((taxableAmount * rate / 100 + Number.EPSILON) * 100) / 100;
+        const total = Math.round((taxableAmount + tax + Number.EPSILON) * 100) / 100;
+
+        document.getElementById("subtotalDisplay").textContent = formatMoney(subtotal);
+        document.getElementById("discountDisplay").textContent = formatMoney(discount);
+        document.getElementById("taxDisplay").textContent = formatMoney(tax);
+        document.getElementById("totalDisplay").textContent = formatMoney(total);
+      };
+
+      // Add item
+      const addItem = () => {
+        const row = document.createElement("div");
+
+        row.className = "invoice-item grid gap-3 border-b border-slate-100 pb-4 sm:grid-cols-12 sm:items-end";
+
+        row.innerHTML = `
+          <div class="sm:col-span-5">
+            <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">Description</label>
+            <input
+              name="items[${itemIndex}][description]"
+              type="text"
+              placeholder="e.g. Website design"
+              required
+              class="item-description w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">Quantity</label>
+            <input
+              name="items[${itemIndex}][quantity]"
+              type="number"
+              min="0.01"
+              step="any"
+              value="1"
+              required
+              class="item-quantity w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">Unit price</label>
+            <input
+              name="items[${itemIndex}][unitPrice]"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="0.00"
+              required
+              class="item-price w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-xs font-medium text-slate-600 sm:hidden">Amount</label>
+            <div class="item-amount rounded-lg bg-slate-50 px-3 py-2.5 text-right text-sm font-semibold text-slate-700">0.00</div>
+          </div>
+
+          <div class="flex justify-end sm:col-span-1">
+            <button
+              type="button"
+              class="remove-item rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50"
+              aria-label="Remove item"
+            >
+              Remove
+            </button>
+          </div>
+        `;
+
+        itemsContainer.appendChild(row);
+        itemIndex++;
+
+        calculatePreview();
+        updateRemoveButtons();
+      };
+
+      // Enable or disable remove buttons
+      const updateRemoveButtons = () => {
+        const rows = document.querySelectorAll(".invoice-item");
+
+        rows.forEach((row) => {
+          const button = row.querySelector(".remove-item");
+          button.disabled = rows.length === 1;
+
+          button.classList.toggle("cursor-not-allowed", rows.length === 1);
+          button.classList.toggle("opacity-40", rows.length === 1);
+        });
+      };
+
+      addItemButton.addEventListener("click", addItem);
+
+      // Handle item removal
+      itemsContainer.addEventListener("click", (event) => {
+        const button = event.target.closest(".remove-item");
+
+        if (!button) return;
+
+        button.closest(".invoice-item").remove();
+
+        calculatePreview();
+        updateRemoveButtons();
+      });
+
+      // Update preview when values change
+      itemsContainer.addEventListener("input", calculatePreview);
+      discountType.addEventListener("change", calculatePreview);
+      discountValue.addEventListener("input", calculatePreview);
+      taxRate.addEventListener("input", calculatePreview);
+
+      calculatePreview();
+      updateRemoveButtons();
+    </script>
+  </body>
+</html>
+

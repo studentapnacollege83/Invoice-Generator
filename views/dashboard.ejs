@@ -1,0 +1,452 @@
+
+<%
+  const data = typeof dashboardData !== "undefined" && dashboardData
+    ? dashboardData
+    : {};
+
+  const totalRevenue = Number(data.totalRevenue || 0);
+  const outstandingAmount = Number(data.outstandingAmount || 0);
+  const totalInvoices = Number(data.totalInvoices || 0);
+  const totalClients = Number(data.totalClients || 0);
+  const recentInvoices = Array.isArray(data.recentInvoices)
+    ? data.recentInvoices
+    : [];
+
+  const formatMoney = (amount, currency = "INR") => {
+    const safeCurrency = ["INR", "USD", "EUR", "GBP"].includes(currency)
+      ? currency
+      : "INR";
+
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: safeCurrency,
+      maximumFractionDigits: 2,
+    }).format(Number(amount || 0));
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "—";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "—";
+
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const statusClasses = {
+    Draft: "bg-slate-100 text-slate-700",
+    Sent: "bg-blue-50 text-blue-700",
+    "Partially Paid": "bg-amber-50 text-amber-700",
+    Paid: "bg-emerald-50 text-emerald-700",
+    Overdue: "bg-rose-50 text-rose-700",
+    Cancelled: "bg-gray-100 text-gray-600",
+  };
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Invoice Generator</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body class="min-h-screen bg-[#f7f8fc] text-slate-800">
+
+  <div class="min-h-screen flex">
+
+    <%- include("partials/sidebar", { activePage: "dashboard" }) %>
+    <% if (false) { %>
+    <!-- Legacy sidebar retained only as non-rendering source during migration. -->
+    <aside class="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+
+      <div class="h-20 flex items-center gap-3 px-7 border-b border-slate-100">
+        <div class="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-lg">
+          IG
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight text-slate-900">
+            Invoice Generator
+          </h1>
+          <p class="text-xs text-slate-400">Business workspace</p>
+        </div>
+      </div>
+
+      <div class="px-5 pt-7">
+        <p class="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Workspace
+        </p>
+
+        <nav class="space-y-1">
+
+          <a href="/dashboard"
+             class="flex items-center gap-3 rounded-xl bg-indigo-50 px-3 py-3 text-sm font-semibold text-indigo-700">
+            <span class="text-lg">▦</span>
+            Dashboard
+          </a>
+
+          <a href="/invoices"
+             class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition">
+            <span class="text-lg">▤</span>
+            Invoices
+          </a>
+
+          <a href="/clients"
+             class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition">
+            <span class="text-lg">♙</span>
+            Clients
+          </a>
+
+        </nav>
+      </div>
+
+      <div class="px-5 pt-8">
+        <p class="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Preferences
+        </p>
+
+        <nav class="space-y-1">
+          <a href="/business-profile"
+             class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition">
+            <span class="text-lg">⚙</span>
+            Business Profile
+          </a>
+        </nav>
+      </div>
+
+      <div class="mt-auto p-5">
+        <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4">
+          <p class="text-sm font-semibold text-slate-800">Need help?</p>
+          <p class="mt-1 text-xs leading-5 text-slate-500">
+            Keep your invoices and payments organized in one place.
+          </p>
+        </div>
+
+        <form action="/logout" method="POST" class="mt-4">
+          <button type="submit"
+            class="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition">
+            <span>↪</span>
+            Logout
+          </button>
+        </form>
+      </div>
+
+    </aside>
+    <% } %>
+
+    <!-- MAIN CONTENT -->
+    <main class="min-w-0 flex-1">
+
+      <!-- TOPBAR -->
+      <header class="h-20 border-b border-slate-200 bg-white px-5 sm:px-8 lg:px-10 flex items-center justify-between">
+
+        <div>
+          <p class="text-xs text-slate-400">Workspace / Overview</p>
+          <h2 class="text-xl font-bold text-slate-900">Dashboard</h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+
+          <a href="/invoices/new"
+             class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+            <span class="text-lg leading-none">+</span>
+            <span class="hidden sm:inline">Create Invoice</span>
+            <span class="sm:hidden">Create</span>
+          </a>
+
+          <div class="hidden sm:flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">
+            <%= typeof user !== "undefined" && user && user.name
+              ? user.name.charAt(0).toUpperCase()
+              : "U" %>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- DASHBOARD BODY -->
+      <div class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10">
+
+        <!-- WELCOME -->
+        <section class="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <h3 class="text-2xl font-bold tracking-tight text-slate-900">
+              Welcome back<%= typeof user !== "undefined" && user && user.name ? ", " + user.name : "" %>!
+            </h3>
+            <p class="mt-1 text-sm text-slate-500">
+              Here's what's happening with your business today.
+            </p>
+          </div>
+
+          <a href="/invoices/new"
+             class="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-600 transition">
+            <span class="text-lg">＋</span>
+            New invoice
+          </a>
+        </section>
+
+        <!-- SUMMARY CARDS -->
+        <section class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+
+          <!-- REVENUE -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-medium text-slate-500">Total Revenue</p>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-600">
+                ₹
+              </div>
+            </div>
+            <h3 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">
+              <%= formatMoney(totalRevenue) %>
+            </h3>
+            <p class="mt-2 text-xs text-slate-400">
+              Total payments recorded
+            </p>
+          </div>
+
+          <!-- OUTSTANDING -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-medium text-slate-500">Outstanding</p>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl text-amber-600">
+                ◷
+              </div>
+            </div>
+            <h3 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">
+              <%= formatMoney(outstandingAmount) %>
+            </h3>
+            <p class="mt-2 text-xs text-slate-400">
+              Remaining invoice balance
+            </p>
+          </div>
+
+          <!-- INVOICES -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-medium text-slate-500">Total Invoices</p>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">
+                ▤
+              </div>
+            </div>
+            <h3 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">
+              <%= totalInvoices %>
+            </h3>
+            <p class="mt-2 text-xs text-slate-400">
+              Invoices created
+            </p>
+          </div>
+
+          <!-- CLIENTS -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-medium text-slate-500">Total Clients</p>
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-xl text-violet-600">
+                ♙
+              </div>
+            </div>
+            <h3 class="mt-5 text-2xl font-bold tracking-tight text-slate-900">
+              <%= totalClients %>
+            </h3>
+            <p class="mt-2 text-xs text-slate-400">
+              Clients in your workspace
+            </p>
+          </div>
+
+        </section>
+
+        <!-- MAIN GRID -->
+        <section class="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+          <!-- RECENT INVOICES -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white xl:col-span-2">
+
+            <div class="flex items-center justify-between border-b border-slate-100 px-5 py-5 sm:px-6">
+              <div>
+                <h3 class="font-bold text-slate-900">Recent Invoices</h3>
+                <p class="mt-1 text-xs text-slate-400">
+                  Your latest invoice activity
+                </p>
+              </div>
+
+              <a href="/invoices"
+                 class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                View all →
+              </a>
+            </div>
+
+            <% if (recentInvoices.length > 0) { %>
+
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-162.5 text-left">
+                  <thead>
+                    <tr class="border-b border-slate-100 bg-slate-50/70">
+                      <th class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Invoice</th>
+                      <th class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Client</th>
+                      <th class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Date</th>
+                      <th class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Amount</th>
+                      <th class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Status</th>
+                      <th class="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Action</th>
+                    </tr>
+                  </thead>
+
+                  <tbody class="divide-y divide-slate-100">
+
+                    <% recentInvoices.forEach((invoice) => {
+                      const status = invoice.status || "Draft";
+                      const statusClass = statusClasses[status] || "bg-slate-100 text-slate-600";
+                    %>
+
+                      <tr class="hover:bg-slate-50/70 transition">
+                        <td class="whitespace-nowrap px-6 py-4">
+                          <span class="text-sm font-semibold text-slate-800">
+                            <%= invoice.invoiceNumber || "—" %>
+                          </span>
+                        </td>
+
+                        <td class="px-6 py-4">
+                          <span class="text-sm text-slate-600">
+                            <%= invoice.clientDetails && invoice.clientDetails.name
+                              ? invoice.clientDetails.name
+                              : "Unknown client" %>
+                          </span>
+                        </td>
+
+                        <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-500">
+                          <%= formatDate(invoice.issueDate) %>
+                        </td>
+
+                        <td class="whitespace-nowrap px-6 py-4 text-sm font-semibold text-slate-800">
+                          <%= formatMoney(invoice.total, invoice.currency) %>
+                        </td>
+
+                        <td class="whitespace-nowrap px-6 py-4">
+                          <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold <%= statusClass %>">
+                            <%= status %>
+                          </span>
+                        </td>
+
+                        <td class="whitespace-nowrap px-6 py-4">
+                          <a href="/invoices/<%= invoice._id %>"
+                             class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
+                            View
+                          </a>
+                        </td>
+                      </tr>
+
+                    <% }); %>
+
+                  </tbody>
+                </table>
+              </div>
+
+            <% } else { %>
+
+              <div class="px-6 py-16 text-center">
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-2xl text-indigo-600">
+                  ▤
+                </div>
+
+                <h4 class="mt-4 font-semibold text-slate-900">
+                  No invoices yet
+                </h4>
+
+                <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                  Your recent invoices will appear here once you create your first invoice.
+                </p>
+
+                <a href="/invoices/new"
+                   class="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
+                  <span>＋</span>
+                  Create your first invoice
+                </a>
+              </div>
+
+            <% } %>
+
+          </div>
+
+          <!-- QUICK ACTIONS -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+
+            <div>
+              <h3 class="font-bold text-slate-900">Quick Actions</h3>
+              <p class="mt-1 text-xs text-slate-400">
+                Manage your business faster
+              </p>
+            </div>
+
+            <div class="mt-6 space-y-3">
+
+              <a href="/invoices/new"
+                 class="group flex items-center gap-4 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 hover:border-indigo-300 hover:bg-indigo-50 transition">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl text-indigo-600 shadow-sm">
+                  ＋
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-slate-800">Create Invoice</p>
+                  <p class="mt-1 text-xs text-slate-500">Generate a new invoice</p>
+                </div>
+                <span class="text-slate-400 group-hover:text-indigo-600">→</span>
+              </a>
+
+              <a href="/clients"
+                 class="group flex items-center gap-4 rounded-xl border border-slate-100 p-4 hover:border-slate-300 hover:bg-slate-50 transition">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-600">
+                  ♙
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-slate-800">Manage Clients</p>
+                  <p class="mt-1 text-xs text-slate-500">Add or update clients</p>
+                </div>
+                <span class="text-slate-400 group-hover:text-indigo-600">→</span>
+              </a>
+
+              <a href="/invoices"
+                 class="group flex items-center gap-4 rounded-xl border border-slate-100 p-4 hover:border-slate-300 hover:bg-slate-50 transition">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xl text-amber-600">
+                  ▤
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-slate-800">All Invoices</p>
+                  <p class="mt-1 text-xs text-slate-500">Search and track invoices</p>
+                </div>
+                <span class="text-slate-400 group-hover:text-indigo-600">→</span>
+              </a>
+
+              <a href="/business-profile"
+                 class="group flex items-center gap-4 rounded-xl border border-slate-100 p-4 hover:border-slate-300 hover:bg-slate-50 transition">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-xl text-violet-600">
+                  ⚙
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-slate-800">Business Profile</p>
+                  <p class="mt-1 text-xs text-slate-500">Update business details</p>
+                </div>
+                <span class="text-slate-400 group-hover:text-indigo-600">→</span>
+              </a>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="mt-10 border-t border-slate-200 py-6">
+          <div class="flex flex-col justify-between gap-2 text-xs text-slate-400 sm:flex-row">
+            <p>© <%= new Date().getFullYear() %> Invoice Generator. All rights reserved.</p>
+            <p>Manage your invoices. Stay organized.</p>
+          </div>
+        </footer>
+
+      </div>
+    </main>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Invoices — Invoice Generator</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="flex min-h-screen">
+
+    <%- include("partials/sidebar", { activePage: "invoices" }) %>
+    <% if (false) { %>
+    <!-- Legacy sidebar retained only as non-rendering source during migration. -->
+    <aside class="hidden w-60 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col">
+      <div class="flex h-20 items-center border-b border-slate-200 px-6">
+        <a href="/dashboard" class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">IG</div>
+          <span class="text-sm font-bold">Invoice Generator</span>
+        </a>
+      </div>
+
+      <nav class="flex-1 px-3 py-6">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Workspace</p>
+
+        <div class="mt-3 space-y-1">
+          <a href="/dashboard" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Dashboard</a>
+          <a href="/invoices" class="block rounded-lg bg-blue-50 px-3 py-2.5 text-sm font-medium text-blue-700">Invoices</a>
+          <a href="/clients" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Clients</a>
+          <a href="/business-profile" class="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Business Profile</a>
+        </div>
+      </nav>
+
+      <div class="border-t border-slate-200 p-4">
+        <p class="truncate text-sm font-semibold"><%= currentUser.name %></p>
+        <p class="truncate text-xs text-slate-500"><%= currentUser.email %></p>
+
+        <form action="/logout" method="POST" class="mt-3">
+          <button type="submit" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+            Logout
+          </button>
+        </form>
+      </div>
+    </aside>
+    <% } %>
+
+    <!-- Main -->
+    <main class="min-w-0 flex-1">
+      <header class="flex min-h-20 flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 lg:px-8">
+        <div>
+          <a href="/dashboard" class="text-sm font-medium text-blue-600 hover:text-blue-700">← Dashboard</a>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight">All Invoices</h1>
+          <p class="mt-1 text-sm text-slate-500">Manage and track your billing activity.</p>
+        </div>
+
+        <a href="/invoices/new" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+          + Create Invoice
+        </a>
+      </header>
+
+      <div class="mx-auto max-w-7xl px-6 py-8 lg:px-8">
+
+        <!-- Search and Filters -->
+        <section class="rounded-xl border border-slate-200 bg-white p-5">
+          <form action="/invoices" method="GET" class="grid gap-4 md:grid-cols-[1fr_220px_auto]">
+            <div>
+              <label for="search" class="mb-2 block text-sm font-medium text-slate-700">Search invoices</label>
+              <input
+                id="search"
+                name="search"
+                type="search"
+                value="<%= search %>"
+                placeholder="Invoice number or client name"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <div>
+              <label for="status" class="mb-2 block text-sm font-medium text-slate-700">Filter by status</label>
+              <select
+                id="status"
+                name="status"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              >
+                <option value="">All statuses</option>
+                <% ["Draft", "Sent", "Partially Paid", "Paid", "Overdue", "Cancelled"].forEach((item) => { %>
+                  <option value="<%= item %>" <%= status === item ? "selected" : "" %>><%= item %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div class="flex items-end gap-2">
+              <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                Apply
+              </button>
+              <a href="/invoices" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                Reset
+              </a>
+            </div>
+          </form>
+        </section>
+
+        <!-- Invoice Table -->
+        <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-5">
+            <div>
+              <h2 class="font-semibold text-slate-900">Invoice records</h2>
+              <p class="mt-1 text-sm text-slate-500">
+                <%= invoices.length %> invoice<%= invoices.length === 1 ? "" : "s" %> found
+              </p>
+            </div>
+          </div>
+
+          <% if (invoices.length === 0) { %>
+            <div class="flex min-h-72 flex-col items-center justify-center px-6 py-12 text-center">
+              <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-2xl text-slate-400">
+                —
+              </div>
+
+              <h3 class="mt-4 text-base font-semibold text-slate-900">
+                <%= search || status ? "No matching invoices" : "No invoices yet" %>
+              </h3>
+
+              <p class="mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                <%= search || status
+                  ? "Try changing your search or filter."
+                  : "Your created invoices will appear here. Create your first invoice to get started." %>
+              </p>
+
+              <% if (!search && !status) { %>
+                <a href="/invoices/new" class="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                  Create your first invoice
+                </a>
+              <% } else { %>
+                <a href="/invoices" class="mt-5 text-sm font-semibold text-blue-600 hover:text-blue-700">
+                  Clear filters
+                </a>
+              <% } %>
+            </div>
+          <% } else { %>
+
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-212.5 text-left">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="px-6 py-4">Invoice</th>
+                    <th class="px-6 py-4">Client</th>
+                    <th class="px-6 py-4">Issue date</th>
+                    <th class="px-6 py-4">Due date</th>
+                    <th class="px-6 py-4">Amount</th>
+                    <th class="px-6 py-4">Balance</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4 text-right">Action</th>
+                  </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+                  <% invoices.forEach((invoice) => { %>
+                    <%
+                      const balance = Math.max(0, invoice.total - (invoice.amountPaid || 0));
+                      const statusColors = {
+                        Draft: "bg-slate-100 text-slate-700",
+                        Sent: "bg-blue-50 text-blue-700",
+                        "Partially Paid": "bg-amber-50 text-amber-700",
+                        Paid: "bg-emerald-50 text-emerald-700",
+                        Overdue: "bg-red-50 text-red-700",
+                        Cancelled: "bg-slate-100 text-slate-500"
+                      };
+                    %>
+
+                    <tr class="transition hover:bg-slate-50">
+                      <td class="px-6 py-4">
+                        <p class="text-sm font-semibold text-slate-900"><%= invoice.invoiceNumber %></p>
+                      </td>
+
+                      <td class="px-6 py-4">
+                        <p class="text-sm font-medium text-slate-800"><%= invoice.clientDetails?.name || "Client unavailable" %></p>
+                      </td>
+
+                      <td class="px-6 py-4 text-sm text-slate-600">
+                        <%= new Date(invoice.issueDate).toLocaleDateString("en-IN") %>
+                      </td>
+
+                      <td class="px-6 py-4 text-sm text-slate-600">
+                        <%= new Date(invoice.dueDate).toLocaleDateString("en-IN") %>
+                      </td>
+
+                      <td class="px-6 py-4 text-sm font-semibold text-slate-800">
+                        <%= invoice.currency %> <%= Number(invoice.total).toFixed(2) %>
+                      </td>
+
+                      <td class="px-6 py-4 text-sm font-medium text-slate-700">
+                        <%= invoice.currency %> <%= balance.toFixed(2) %>
+                      </td>
+
+                      <td class="px-6 py-4">
+                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold <%= statusColors[invoice.status] || 'bg-slate-100 text-slate-700' %>">
+                          <%= invoice.status %>
+                        </span>
+                      </td>
+
+                      <td class="px-6 py-4 text-right">
+                        <a href="/invoices/<%= invoice._id %>" class="text-sm font-semibold text-blue-600 hover:text-blue-700">
+                          View invoice →
+                        </a>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
